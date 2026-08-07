@@ -1,44 +1,64 @@
-import app from './app';
-import appConfig from './config/app.config';
-import container from './config/ioc.config';
-import { TYPES_COMMON } from './config/ioc.types';
-import { PrismaService } from './services/prisma.service';
-import { logger } from './utils/logger';
+import type { Server } from 'node:http';
 
-const PORT = appConfig.port || 3001;
+import { createApp } from './app';
+import { env } from './config/env';
+import { logger } from './lib/logger';
+import { connectDatabase, disconnectDatabase } from './lib/prisma';
+import { connectRedis, disconnectRedis } from './lib/redis';
 
-const prismaService = container.get<PrismaService>(TYPES_COMMON.PrismaService);
+async function bootstrap(): Promise<void> {
+  await connectDatabase();
+  await connectRedis();
 
-const gracefulShutdown = async (signal: string): Promise<void> => {
-  logger.info(`${signal} received. Starting graceful shutdown...`);
-  try {
-    await prismaService.$disconnect();
-    logger.info('Database connections closed');
-    process.exit(0);
-  } catch (error) {
-    logger.error('Error during shutdown', { error });
+  const app = createApp();
+  const server = app.listen(env.PORT, () => {
+    logger.info(`Server started and listening on port ${env.PORT} (${env.NODE_ENV})`);
+  });
+
+  registerShutdownHandlers(server);
+}
+
+function registerShutdownHandlers(server: Server): void {
+  let shuttingDown = false;
+
+  const shutdown = async (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info(`Received ${signal}, shutting down gracefully`);
+
+    const forceExit = setTimeout(() => {
+      logger.error('Graceful shutdown timed out, forcing exit');
+      process.exit(1);
+    }, env.SHUTDOWN_TIMEOUT_MS).unref();
+
+    try {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+      await Promise.allSettled([disconnectDatabase(), disconnectRedis()]);
+      clearTimeout(forceExit);
+      logger.info('Shutdown complete');
+      process.exit(0);
+    } catch (err) {
+      logger.error({ err }, 'Error during shutdown');
+      process.exit(1);
+    }
+  };
+
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+
+  process.on('unhandledRejection', (reason) => {
+    logger.fatal({ reason }, 'Unhandled promise rejection');
+    void shutdown('unhandledRejection');
+  });
+  process.on('uncaughtException', (err) => {
+    logger.fatal({ err }, 'Uncaught exception');
     process.exit(1);
-  }
-};
-
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-
-process.on('uncaughtException', (error: Error) => {
-  logger.error('Uncaught Exception', {
-    error: error.message,
-    stack: error.stack,
   });
-  process.exit(1);
-});
+}
 
-process.on('unhandledRejection', (reason: unknown) => {
-  logger.error('Unhandled Rejection', {
-    reason,
-  });
+bootstrap().catch((err) => {
+  logger.fatal({ err }, 'Failed to start server');
   process.exit(1);
-});
-
-app.listen(PORT, () => {
-  logger.info(`Server is running on port http://localhost:${PORT}`);
 });

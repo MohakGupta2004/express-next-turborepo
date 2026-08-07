@@ -1,51 +1,46 @@
-# Stage 1: Build
-FROM node:20-alpine AS builder
-
+# ---------------------------------------------------
+# Stage 1: Install ALL dependencies (including devDeps like Prisma)
+# ---------------------------------------------------
+FROM oven/bun:1-slim AS deps
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci
+RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 
-COPY tsconfig.json ./
-COPY prisma.config.ts ./
-COPY src ./src
-COPY prisma ./prisma
+COPY package.json bun.lock* ./
+RUN bun install --frozen-lockfile
 
-RUN npm run generate_prisma_client
-RUN npm run build
-
-# Stage 2: Production
-FROM node:20-alpine AS production
-
+# ---------------------------------------------------
+# Stage 2: Generate Prisma Client
+# ---------------------------------------------------
+FROM oven/bun:1-slim AS builder
 WORKDIR /app
 
-# Create non-root user for security
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
 
-# Copy package files
-COPY package*.json ./
-RUN npm ci --omit=dev
+# Generate the Prisma Client (outputs to ./generated/prisma).
+RUN ./node_modules/.bin/prisma generate
 
-# Copy built files
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+# ---------------------------------------------------
+# Stage 3: Production Runner
+# ---------------------------------------------------
+FROM oven/bun:1-slim AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+
+# Copy the built app and its dependencies (incl. generated Prisma Client).
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/generated ./generated
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/src ./src
+COPY --from=builder /app/index.ts ./index.ts
+COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
+COPY --from=builder /app/package.json ./package.json
 
-# Copy public assets if exists
-COPY public ./public
+EXPOSE 3000
 
-# Set ownership
-RUN chown -R nodejs:nodejs /app
-
-USER nodejs
-
-# Expose port
-EXPOSE 3001
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD node -e "require('http').get('http://localhost:3001/api/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"
-
-# Start application
-CMD ["node", "dist/server.js"]
+# Overridden by docker-compose to run migrations first.
+CMD ["bun", "run", "index.ts"]

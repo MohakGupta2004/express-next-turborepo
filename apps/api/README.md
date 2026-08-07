@@ -1,188 +1,79 @@
-# Node Express Prisma Starter REST API
+# API
 
-[![Node.js](https://img.shields.io/badge/Node.js-20.x-green)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue)](https://www.typescriptlang.org/)
-[![Express](https://img.shields.io/badge/Express-5.x-black)](https://expressjs.com/)
-[![Prisma](https://img.shields.io/badge/Prisma-7.x-2D3748)](https://www.prisma.io/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14+-336791)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
-[![JWT](https://img.shields.io/badge/JWT-Auth-red)](https://jwt.io/)
-[![CI/CD](https://img.shields.io/badge/CI/CD-GitHub_Actions-2088FF?style=flat&logo=github-actions&logoColor=white)](https://github.com/features/actions)
-[![License](https://img.shields.io/badge/License-ISC-green)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen)](https://makeapullrequest.com)
+Production-grade Express 5 API on Bun, with Prisma (PostgreSQL) and Redis.
 
-Production-ready REST API starter template built with Node.js, Express, and TypeScript. Features JWT authentication, PostgreSQL with Prisma ORM, Docker support, CI/CD pipeline, and best practices for scalable backend development.
+## Stack
 
-Perfect for quickly bootstrapping new Node.js projects with enterprise-grade architecture.
+- **Runtime:** Bun · **Framework:** Express 5 · **Language:** TypeScript
+- **Database:** PostgreSQL via Prisma 7 (pg driver adapter)
+- **Cache/Store:** Redis (ioredis)
+- **Validation:** Zod · **Logging:** Pino · **Security:** Helmet, CORS, rate limiting
 
-## Why This Starter?
-
-- 🚀 **Quick Start** - Bootstrap your API in minutes
-- 🔒 **Secure** - JWT auth, helmet, rate limiting, input validation
-- 🐳 **Docker Ready** - Containerize with Docker & Docker Compose
-- ✅ **Well Tested** - Jest unit & integration tests
-- 📚 **Documented** - Swagger/OpenAPI docs out of the box
-- 🔧 **Production Ready** - Winston logging, error handling, graceful shutdown
-- 💼 **Best Practices** - Clean architecture, DI, code linting
-
-## Tech Stack
-
-- **Runtime**: Node.js 20.x
-- **Framework**: Express.js 5.x
-- **Language**: TypeScript (strict mode)
-- **Database**: PostgreSQL 14+ with Prisma ORM 7.x
-- **Authentication**: JWT (access + refresh tokens)
-- **Validation**: Zod
-- **Dependency Injection**: Inversify
-- **Testing**: Jest with ts-jest
-- **Logging**: Winston with file rotation
-- **API Docs**: Swagger/OpenAPI
-
-## Quick Start
-
-### Using Docker (Recommended)
+## Getting started
 
 ```bash
-# Clone the repo
-git clone https://github.com/kumarsonu676/node-express-prisma-starter-rest-api.git
-cd node-express-prisma-starter-rest-api
-
-# Start with Docker
-docker-compose up --build
+bun install
+cp .env.example .env   # fill in DATABASE_URL and REDIS_URL
+bun run db:generate    # generate the Prisma client
+bun run db:migrate     # apply migrations
+bun run dev            # start with hot reload
 ```
 
-### Manual Setup
+## Scripts
 
-```bash
-# Clone and install
-git clone https://github.com/kumarsonu676/node-express-prisma-starter-rest-api.git
-cd node-express-prisma-starter-rest-api
-npm install
+| Script                | Description                   |
+| --------------------- | ----------------------------- |
+| `bun run dev`         | Start with file watching      |
+| `bun run start`       | Start in production mode      |
+| `bun run check-types` | Type-check with `tsc`         |
+| `bun run db:migrate`  | Create/apply a dev migration  |
+| `bun run db:deploy`   | Apply migrations (production) |
+| `bun run db:studio`   | Open Prisma Studio            |
 
-# Setup environment
-cp .env.example .env
+## Project structure
 
-# Start PostgreSQL with Docker
-docker run -d -p 5432:5432 -e POSTGRES_USER=app -e POSTGRES_PASSWORD=password -e POSTGRES_DB=app postgres:14
-
-# Generate client & run migrations
-npm run generate_prisma_client
-npm run update_database
-
-# Start development server
-npm run dev
 ```
-
-Server runs on `http://localhost:3001`
-
-## Features
-
-### Authentication & Authorization
-
-- JWT access + refresh token authentication
-- Role-based access control (RBAC)
-- Secure password hashing with bcrypt
-
-### API & Data
-
-- RESTful API design
-- Prisma ORM with PostgreSQL
-- Input validation with Zod
-- Swagger documentation at `/api/docs`
-
-### Security
-
-- Helmet.js for HTTP headers
-- Rate limiting
-- CORS configuration
-- Request ID tracking
-
-### Developer Experience
-
-- Hot reload with nodemon
-- TypeScript strict mode
-- Prettier code formatting
-- Commit message linting
-- Git hooks with Husky
-
-### Production Ready
-
-- Winston logging with rotation
-- Global error handling
-- Graceful shutdown
-- Docker multi-stage build
-
-## Available Scripts
-
-| Command                 | Description               |
-| ----------------------- | ------------------------- |
-| `npm run dev`           | Start development server  |
-| `npm run build`         | Compile TypeScript        |
-| `npm run start`         | Start production server   |
-| `npm run test`          | Run all tests             |
-| `npm run test:watch`    | Run tests in watch mode   |
-| `npm run test:coverage` | Run tests with coverage   |
-| `npm run format`        | Format code with Prettier |
-| `npm run lint`          | Check code formatting     |
-
-## Project Structure
-
-```text
 src/
-├── config/              # App configuration, IoC container
-├── integrations/       # External services
-│   ├── notification/   # Email (SMTP)
-│   ├── payment/        # Stripe
-│   └── upload/         # Azure Blob Storage
-├── middleware/         # Express middleware
-│   ├── auth.middleware.ts
-│   ├── error.middleware.ts
-│   ├── validate.middleware.ts
-│   └── ...
-├── modules/            # Feature modules
-│   └── {module}/
-│       ├── {module}.controller.ts
-│       ├── {module}.service.ts
-│       ├── {module}.repository.ts
-│       ├── {module}.routes.ts
-│       ├── {module}.types.ts
-│       └── {module}.validation.ts
-├── routes/             # Route registration
-├── services/           # Shared services
-├── tests/             # Test files
-├── types/             # Global types
-├── utils/             # Utilities
-└── app.ts             # Express app setup
+  config/env.ts        Environment loading & validation (Zod)
+  lib/                 Shared: prisma, redis, logger, http helpers
+  middleware/          validate (Zod), error (404 + error handler)
+  modules/
+    health/routes.ts   Liveness & readiness probes
+    users/             Reference resource: schema, service, routes
+  errors.ts            AppError base + typed HTTP errors
+  app.ts               Express app factory (no side effects — testable)
+  server.ts            Bootstrap: connect deps, listen, graceful shutdown
+index.ts               Entrypoint
 ```
 
-## API Documentation
+Each module is a thin flow: **routes** (wiring + Zod validation) → **service**
+(business rules, talks to Prisma directly).
 
-Swagger docs available at: `http://localhost:3001/api/docs`
+## Endpoints
 
-## Authentication
+| Method | Path                | Description                  |
+| ------ | ------------------- | ---------------------------- |
+| GET    | `/api/health`       | Liveness (process up)        |
+| GET    | `/api/health/ready` | Readiness (Postgres + Redis) |
+| GET    | `/api/users`        | List users (paginated)       |
+| POST   | `/api/users`        | Create user                  |
+| GET    | `/api/users/:id`    | Get user by id               |
+| PATCH  | `/api/users/:id`    | Update user                  |
+| DELETE | `/api/users/:id`    | Delete user                  |
 
-Include tokens in Authorization header:
+### Response envelope
 
-```text
-Authorization: Bearer <access_token>
+```jsonc
+// success
+{ "success": true, "data": { /* ... */ }, "meta": { /* optional */ } }
+// error
+{ "success": false, "error": { "code": "NOT_FOUND", "message": "..." }, "requestId": "..." }
 ```
 
-## Error Response Format
+## Docker
 
-```json
-{
-  "success": false,
-  "error": {
-    "code": "ERROR_CODE",
-    "message": "Human readable message"
-  }
-}
+```bash
+docker compose up --build
 ```
 
-## Contributing
-
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details.
-
-## License
-
-ISC License - see [LICENSE](LICENSE) for details.
+Runs `prisma migrate deploy` then boots the server; includes an `/api/health` healthcheck.
