@@ -7,7 +7,9 @@ import helmet from 'helmet';
 
 import { env } from './config/env';
 import { httpLogger } from './lib/logger';
+import { authMiddleware } from './middleware/auth';
 import { errorHandler, notFound } from './middleware/error';
+import { authRoutes } from './modules/auth/routes';
 import { healthRoutes } from './modules/health/routes';
 import { userRoutes } from './modules/users/routes';
 
@@ -31,7 +33,8 @@ export function createApp(): Express {
   api.use('/health', healthRoutes);
 
   api.use(rateLimiter);
-  api.use('/users', userRoutes);
+  api.use('/auth', authRoutes);
+  api.use('/users', authMiddleware, userRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

@@ -12,10 +12,13 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "g": "bash ../../scripts/generate-module.sh",
+    "generate": "bash ../../scripts/generate-module.sh"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
+    "@types/bcrypt": "^6.0.0",
     "@types/bun": "latest",
     "@types/compression": "^1.8.1",
     "@types/cookie-parser": "^1.4.10",

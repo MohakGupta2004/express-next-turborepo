@@ -9,7 +9,9 @@
     "format:check": "prettier --check  \"**/*.{ts,tsx,js,jsx,json,md,mdx,css}\"",
     "lint-staged": "lint-staged",
     "prepare": "husky",
-    "check-types": "turbo run check-types"
+    "check-types": "turbo run check-types",
+    "g": "bash scripts/generate-module.sh",
+    "generate": "bash scripts/generate-module.sh"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
